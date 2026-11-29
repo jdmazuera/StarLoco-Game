@@ -271,7 +271,8 @@ public class MonsterGroup {
     }
 
     public void addStarBonus() {
-        this.starBonus = (short)Math.min(150, this.starBonus+5);
+        if (this.starBonus == -1) return; // groups without XP never earn stars
+        this.starBonus = (short)Math.min(200, this.starBonus+5); // 200% = 5 red stars
     }
 
     public int getStarBonus() {

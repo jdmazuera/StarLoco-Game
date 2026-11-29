@@ -1849,8 +1849,8 @@ public class CommandAdmin extends AdminUser {
                 case "UP-STARS":
                     World.world.getMaps().stream().filter(map -> map != null && map.getMobGroups() != null)
                             .forEach(map -> {
-                                map.getMobGroups().values().stream().filter(Objects::nonNull).forEach((m) -> m.setStarBonus((short) 150));
-                                map.getFixMobGroups().values().stream().filter(Objects::nonNull).forEach((m) -> m.setStarBonus((short) 150));
+                                map.getMobGroups().values().stream().filter(Objects::nonNull).forEach((m) -> m.setStarBonus((short) 200));
+                                map.getFixMobGroups().values().stream().filter(Objects::nonNull).forEach((m) -> m.setStarBonus((short) 200));
                             });
                     break;
                 case "COMPENSATIONS":
