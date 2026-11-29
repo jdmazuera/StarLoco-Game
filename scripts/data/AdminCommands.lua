@@ -147,7 +147,7 @@ RegisterAdminCommand("MUTEIP", "[Personaje]", "Silencia todas las cuentas de la 
 RegisterAdminCommand("UNMUTEIP", "[Personaje]", "Quita el silencio a todas las cuentas de la IP de esa cuenta.")
 RegisterAdminCommand("!GETITEM", "[id] [cant]", "Usado por /ui itemsumonner")
 RegisterAdminCommand("CHALL", "[id]", "Añade un reto al combate en curso.")
-RegisterAdminCommand("UTILITY", "", "Comando secreto.")
+RegisterAdminCommand("UTILITY", "[subcomando]", "Herramientas varias. Subcomandos:\n- UP-STARS : todos los grupos de monstruos a 5 estrellas rojas\n- CHECK-PA [n] : jugadores cuyo equipo da más de n PA\n- SPEC [Personaje] : ficha de información del jugador\n- MVM [grupo1] [grupo2] : dos grupos de monstruos pelean entre sí (formato de SPAWN)\n- FM [coef] : coeficiente de forjamagia exótica (hasta reiniciar)\n- LISTMAP AREA|SUBAREA : IDs de los mapas del área o subárea actual\n- COLLECTOR [GET id] : recaudadores del mapa / abrir uno\n- EVENT [nombre] : iniciar un evento\n- EVENT-POS : posición del evento de búsqueda activo\n- ENCRYPTION : activa/desactiva el cifrado (puede desconectar clientes)\n- RECEIVE [paquete] : procesa un paquete como si viniera de tu cliente\n- DEBUG [posición] : ID del objeto equipado en esa posición\n- COMPENSATIONS : código viejo, no usar")
 RegisterAdminCommand("RESTAT", "[Personaje]", "Reinicia las características del personaje.")
 RegisterAdminCommand("STARTBOUFBOWL", "[Personaje] [Personaje]", "Inicia un BOUFBOWL en el mapa 9862.")
 RegisterAdminCommand("MAPSTATE", "[Estado] [Valor (opcional)]", "Escribe el comando para ver todos los estados. El valor puede ser 'true' o '1', y 'false' o '0'.")

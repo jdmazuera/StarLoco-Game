@@ -1827,7 +1827,7 @@ public class CommandAdmin extends AdminUser {
             }
             this.sendSuccessMessage("You've successfully reload the data type '" + infos[1] + "' !");
         } else if(command.equalsIgnoreCase("UTILITY")) {
-            switch(infos[1].toUpperCase()) {
+            switch(infos.length > 1 ? infos[1].toUpperCase() : "") {
 
                 case "CHECK-PA":
                     int pa = Integer.parseInt(infos[2]);
@@ -1985,6 +1985,11 @@ public class CommandAdmin extends AdminUser {
                     int position = Integer.parseInt(infos[2]);
                     GameObject object = this.getPlayer().getObjetByPos(position);
                     this.sendSuccessMessage("The id of position " + position + " is " + object.getGuid());
+                    break;
+                default: // no or unknown sub-command: show the list from AdminCommands.lua
+                    for (Command c : this.getPlayer().getGroup().getCommands())
+                        if (c.getName().equalsIgnoreCase("UTILITY"))
+                            this.sendMessage("<u>UTILITY + " + c.getArgs() + "</u> - " + c.getDesc());
                     break;
             }
         } else if (command.equalsIgnoreCase("LSPELL")) {
