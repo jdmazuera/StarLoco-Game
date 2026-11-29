@@ -93,14 +93,14 @@ public class CommandAdmin extends AdminUser {
             String cmd = infos.length == 2 ? infos[1] : "";
 
             if (cmd.equalsIgnoreCase("")) {
-                this.sendMessage("\nVous avez actuellement le groupe GM " + this.getPlayer().getGroup().getName() + ".\nCommandes disponibles :\n");
+                this.sendMessage("\nTu grupo GM actual es " + this.getPlayer().getGroup().getName() + ".\nComandos disponibles:\n");
                 for (Command commande : this.getPlayer().getGroup().getCommands()) {
                     String args = (commande.getArgs() != null && !commande.getArgs().equalsIgnoreCase("")) ? (" + " + commande.getArgs()) : ("");
                     String desc = (commande.getDesc() != null && !commande.getDesc().equalsIgnoreCase("")) ? (commande.getDesc()) : ("");
                     this.sendMessage("<u>" + commande.getName() + args + "</u> - " + desc);
                 }
             } else {
-                this.sendMessage("\nVous avez actuellement le groupe GM " + this.getPlayer().getGroup().getName() + ".\nCommandes recherches :\n");
+                this.sendMessage("\nTu grupo GM actual es " + this.getPlayer().getGroup().getName() + ".\nComandos encontrados:\n");
                 for (Command commande : this.getPlayer().getGroup().getCommands()) {
                     if (commande.getName().contains(cmd.toUpperCase())) {
                         String args = (commande.getArgs() != null && !commande.getArgs().equalsIgnoreCase("")) ? (" + " + commande.getArgs()) : ("");

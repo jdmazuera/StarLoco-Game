@@ -520,8 +520,9 @@ public class GameClient {
     }
 
     private void getGifts(String packet) {
+        String wanted = Config.language.isEmpty() ? packet.toLowerCase() : Config.language.toLowerCase();
         for(LangEnum lang : LangEnum.values()) {
-            if (lang.getFlag().equals(packet.toLowerCase())) {
+            if (lang.getFlag().equals(wanted)) {
                 this.language = lang;
                 break;
             }

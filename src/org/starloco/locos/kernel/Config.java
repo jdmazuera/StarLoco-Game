@@ -23,6 +23,8 @@ public class Config {
 
     //network
     public static String gameIp, exchangeIp, exchangeKey, version, gameServerKey, startMessage;
+    /** Language for server messages (fr, en, es, pt); empty = use the client's language. */
+    public static String language = "es";
     public static int gameServerId, gamePort, exchangePort, startMap, startCell, startKamas, startLevel, limitByIp, timeBetweenEvent;
     public static short rateXp, rateDrop, rateHonor, rateJob, rateKamas, rateFm;
     public static double rateProspectThreshold;
@@ -107,6 +109,7 @@ public class Config {
             Config.modeHeroic = Boolean.parseBoolean(properties.getProperty(Params.MODE_HEROIC.toString())); i++;
             Config.modeEvent = Boolean.parseBoolean(properties.getProperty(Params.MODE_EVENT.toString())); i++;
             Config.timeBetweenEvent = Integer.parseInt(properties.getProperty(Params.TIME_BETWEEN_EVENT.toString()));
+            Config.language = properties.getProperty("system.server.game.lang", "es").trim();
         } catch(Exception e) {
             Main.logger.error(" > Config : not found or invalid parameters! (line " + i + ")");
             verify(name);
