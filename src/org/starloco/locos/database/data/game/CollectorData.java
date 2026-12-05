@@ -22,7 +22,13 @@ public class CollectorData extends FunctionDAO<Collector> {
         try {
             getData("SELECT * FROM " + getTableName() + ";", result -> {
                 while (result.next()) {
-                    GameMap map = World.world.getMap(result.getShort("mapid"));
+                    GameMap map;
+                    try {
+                        map = World.world.getMap(result.getShort("mapid"));
+                    } catch (IllegalStateException e) {
+                        logger.error("Skipping collector #" + result.getInt("guid") + ": " + e.getMessage());
+                        continue;
+                    }
                     if (map != null) {
                         int poseur_id = result.getInt("poseur_id");
                         Player player = World.world.getPlayer(poseur_id);
