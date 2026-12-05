@@ -8,6 +8,7 @@ import org.starloco.locos.event.EventManager;
 import org.starloco.locos.game.action.ExchangeAction;
 import org.starloco.locos.game.world.World;
 import org.starloco.locos.kernel.Config;
+import org.starloco.locos.client.other.Stats;
 import org.starloco.locos.kernel.Constant;
 import org.starloco.locos.kernel.Logging;
 import org.starloco.locos.object.GameObject;
@@ -39,6 +40,8 @@ public class CommandPlayer {
                 return commandDeblo(player, msg);
             } else if (command(msg, "infos")) {
                 return commandInfos(player, msg);
+            } else if (command(msg, "res")) {
+                return commandRes(player);
             }else if (command(msg, "master") || command(msg, "maitre") || command(msg, "maître") || command(msg, "maestro")) {
                 return commandMaster(player, msg);
             } else if (command(msg, "pass")) {
@@ -400,6 +403,23 @@ public class CommandPlayer {
             SocketManager.GAME_SEND_MESSAGE(target, target.getLang().trans("command.commandplayer.master.master"));
             return true;
         }
+    }
+
+    // The client caps the displayed % resistances at 50, this shows the real values
+    private static boolean commandRes(Player player) {
+        Stats s = player.getTotalStats(false);
+        int[][] elements = {
+                {Constant.STATS_ADD_RP_NEU, Constant.STATS_ADD_R_NEU},
+                {Constant.STATS_ADD_RP_TER, Constant.STATS_ADD_R_TER},
+                {Constant.STATS_ADD_RP_FEU, Constant.STATS_ADD_R_FEU},
+                {Constant.STATS_ADD_RP_EAU, Constant.STATS_ADD_R_EAU},
+                {Constant.STATS_ADD_RP_AIR, Constant.STATS_ADD_R_AIR}};
+        // trans() replaces #1 inside #10, so keep one placeholder per element
+        Object[] values = new Object[elements.length];
+        for (int i = 0; i < elements.length; i++)
+            values[i] = s.getEffect(elements[i][0]) + "% / " + s.getEffect(elements[i][1]);
+        player.sendMessage(player.getLang().trans("command.commandplayer.res", values));
+        return true;
     }
 
     private static boolean commandHelp(Player player, String msg) {
