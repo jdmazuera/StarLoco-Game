@@ -53,8 +53,9 @@ public class Guild {
         this.decompileStats(stats);
     }
 
-    public void addMember(int id, int r, byte pXp, long x, int ri, String lastCo) {
+    public void addMember(int id, int r, byte pXp, long x, int ri, String lastCo, String name, int lvl, int gfx, int align) {
         GuildMember guildMember = new GuildMember(id, this, r, x, pXp, ri, lastCo);
+        guildMember.setCachedInfos(name, lvl, gfx, align);
         this.members.put(id, guildMember);
         if(guildMember.getPlayer() != null) {
             guildMember.getPlayer().setGuildMember(guildMember);
@@ -164,8 +165,17 @@ public class Guild {
         if (house != null)
             if (World.world.getHouseManager().houseOnGuild(this.id) > 0)
                 ((HouseData) DatabaseManager.get(HouseData.class)).updateGuild(house, 0, 0);
-        this.members.remove(player.getId());
-        ((GuildMemberData) DatabaseManager.get(GuildMemberData.class)).delete(player);
+        removeMember(player.getId());
+    }
+
+    // Also works for members whose player is not loaded (offline account)
+    public void removeMember(int playerId) {
+        this.members.remove(playerId);
+        ((GuildMemberData) DatabaseManager.get(GuildMemberData.class)).delete(playerId);
+    }
+
+    public int getMemberCount() {
+        return this.members.size();
     }
 
     public void addXp(long xp) {

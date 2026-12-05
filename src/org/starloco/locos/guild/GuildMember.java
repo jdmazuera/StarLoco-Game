@@ -24,6 +24,9 @@ public class GuildMember {
     private int rights = 0;
     private String lastCo;
     private final Map<Integer, Boolean> haveRights = new TreeMap<>();
+    // Last known values from guild_members, used while the player is not loaded (offline account)
+    private String name = "?";
+    private int lvl = 1, gfx = 10, align = 0;
 
     GuildMember(int playerId, Guild guild, int rank, long xpGave, byte xpGive, int rights, String lastCo) {
         this.playerId = playerId;
@@ -44,20 +47,31 @@ public class GuildMember {
         return playerId;
     }
 
+    void setCachedInfos(String name, int lvl, int gfx, int align) {
+        if (name != null) this.name = name;
+        this.lvl = lvl;
+        this.gfx = gfx;
+        this.align = align;
+    }
+
     public String getName() {
-        return getPlayer().getName();
+        Player p = getPlayer();
+        return p != null ? (name = p.getName()) : name;
     }
 
     public int getAlign() {
-        return getPlayer().getAlignment();
+        Player p = getPlayer();
+        return p != null ? (align = p.getAlignment()) : align;
     }
 
     public int getGfx() {
-        return getPlayer().getGfxId();
+        Player p = getPlayer();
+        return p != null ? (gfx = p.getGfxId()) : gfx;
     }
 
     public int getLvl() {
-        return getPlayer().getLevel();
+        Player p = getPlayer();
+        return p != null ? (lvl = p.getLevel()) : lvl;
     }
 
     public Guild getGuild() {
@@ -124,7 +138,8 @@ public class GuildMember {
             this.parseIntToRight(right);
         this.rights = right;
 
-        ((GuildMemberData) DatabaseManager.get(GuildMemberData.class)).update(perso);
+        // Save this member's row (not the changer's), works even if the member is offline
+        ((GuildMemberData) DatabaseManager.get(GuildMemberData.class)).update(this);
     }
 
 

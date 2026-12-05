@@ -5207,7 +5207,11 @@ public class GameClient {
             if (guildId < 0 || guid < 0)
                 return;
             toRemGuild = World.world.getGuild(guildId);
+            if (toRemGuild == null)
+                return;
             toRemMember = toRemGuild.getMember(guid);
+            if (toRemMember == null)
+                return;
         } else {
             toRemGuild = P.getGuild();
             if (toRemGuild == null)//La guilde du this.playernnage n'est pas charger ?
@@ -5236,11 +5240,14 @@ public class GameClient {
             if (toRemMember.getRank() == 1) //S'il veut kicker le meneur
                 return;
 
-            toRemGuild.removeMember(toRemMember.getPlayer());
-            if (P != null)
+            if (P != null) {
+                toRemGuild.removeMember(P);
                 P.setGuildMember(null);
-            if (toRemGuild.getId() == 1)
-                toRemMember.getPlayer().modifAlignement(0);
+                if (toRemGuild.getId() == 1)
+                    P.modifAlignement(0);
+            } else {
+                toRemGuild.removeMember(toRemMember.getPlayerId());
+            }
             SocketManager.GAME_SEND_gK_PACKET(this.player, "K" + this.player.getName()
                     + "|" + name);
             if (P != null)
@@ -5250,7 +5257,7 @@ public class GameClient {
         {
             Guild G = this.player.getGuild();
             if (this.player.getGuildMember().getRank() == 1
-                    && G.getPlayers().size() > 1) //Si le meneur veut quitter la guilde mais qu'il reste d'autre joueurs
+                    && G.getMemberCount() > 1) //Si le meneur veut quitter la guilde mais qu'il reste d'autre joueurs
             {
                 SocketManager.GAME_SEND_MESSAGE(this.player, this.player.getLang().trans("game.gameclient.bantoguild.rank.mener"));
                 return;
@@ -5260,7 +5267,7 @@ public class GameClient {
             if (G.getId() == 1)
                 this.player.modifAlignement(0);
             //S'il n'y a plus this.playernne
-            if (G.getPlayers().isEmpty())
+            if (G.getMemberCount() == 0)
                 World.world.removeGuild(G.getId());
             SocketManager.GAME_SEND_gK_PACKET(this.player, "K" + name + "|" + name);
         }

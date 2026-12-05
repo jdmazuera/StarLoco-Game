@@ -426,9 +426,9 @@ public class Formulas {
                 resfT += target.getTotalStats().getEffect(183);
                 break;
         }
-        //On bride la resistance a 50% si c'est un joueur
+        // No 50% player cap; 100% only keeps damage from going negative
         if (target instanceof PlayerFighter) {
-            respT = Math.min(50, respT);
+            respT = Math.min(100, respT);
         }
 
         if (statC < 0)
@@ -575,8 +575,8 @@ public class Formulas {
         }
 
         if (target.getPlayer() != null) {
-            // CAP 50% Players
-            resP = Math.min(resP, 50);
+            // No 50% player cap; 100% only keeps damage from going negative
+            resP = Math.min(resP, 100);
         }
         // Apply to damage
         damage -= resF;

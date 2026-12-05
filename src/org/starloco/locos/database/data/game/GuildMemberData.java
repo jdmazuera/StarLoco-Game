@@ -24,7 +24,8 @@ public class GuildMemberData extends FunctionDAO<Player> {
                     try {
                         Guild g = World.world.getGuild(result.getInt("guild"));
                         if (g != null)
-                            g.addMember(result.getInt("guid"), result.getInt("rank"), result.getByte("pxp"), result.getLong("xpdone"), result.getInt("rights"), result.getString("lastConnection").replaceAll("-", "~"));
+                            g.addMember(result.getInt("guid"), result.getInt("rank"), result.getByte("pxp"), result.getLong("xpdone"), result.getInt("rights"), result.getString("lastConnection").replaceAll("-", "~"),
+                                    result.getString("name"), result.getInt("level"), result.getInt("gfxid"), result.getInt("align"));
                     } catch (Exception e) {
                         e.printStackTrace();
                     }
@@ -47,10 +48,14 @@ public class GuildMemberData extends FunctionDAO<Player> {
 
     @Override
     public void delete(Player entity) {
+        delete(entity.getId());
+    }
+
+    public void delete(int playerId) {
         PreparedStatement p = null;
         try {
             p = getPreparedStatement("DELETE FROM " + getTableName() + " WHERE `guid` = ?");
-            p.setInt(1, entity.getId());
+            p.setInt(1, playerId);
             execute(p);
         } catch (SQLException e) {
             super.sendError(e);
@@ -61,17 +66,22 @@ public class GuildMemberData extends FunctionDAO<Player> {
 
     @Override
     public void update(Player player) {
+        if (player != null)
+            update(player.getGuildMember());
+    }
+
+    public void update(GuildMember gm) {
+        if (gm == null) return;
         PreparedStatement p = null;
         try {
             p = getPreparedStatement("REPLACE INTO " + getTableName() + " VALUES(?,?,?,?,?,?,?,?,?,?,?)");
-            GuildMember gm = player.getGuildMember();
-            if(gm == null) return;
+            Player player = gm.getPlayer();
             p.setInt(1, gm.getPlayerId());
             p.setInt(2, gm.getGuild().getId());
-            p.setString(3, player.getName());
+            p.setString(3, gm.getName());
             p.setInt(4, gm.getLvl());
             int gfx = gm.getGfx();
-            if (gfx > 121 || gfx < 10)
+            if ((gfx > 121 || gfx < 10) && player != null)
                 gfx = player.getClasse() * 10 + player.getSexe();
             p.setInt(5, gfx);
             p.setInt(6, gm.getRank());

@@ -2015,11 +2015,9 @@ public class Player implements Scripted<SPlayer>, Actor {
             } else {
                 if (getCurrentTitle() == 2)
                     setCurrentTitle(0);
-                Group g = this.getGroup();
                 int level = this.getLevel();
-                if (g != null)
-                    if (!g.isPlayer() || this.get_size() <= 0) // Si c'est un groupe non joueur ou que l'on est invisible on cache l'aura
-                        level = 1;
+                if (this.get_size() <= 0) // Hide the aura only when invisible, staff groups keep it
+                    level = 1;
                 str.append((level > 99 ? (level > 199 ? (2) : (1)) : (0))).append(";");
             }
             str.append(";");//Emote

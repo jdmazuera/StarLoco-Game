@@ -9,6 +9,7 @@ import org.starloco.locos.fight.spells.Spell;
 import org.starloco.locos.game.world.World;
 import org.starloco.locos.kernel.Constant;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
@@ -95,12 +96,12 @@ public class PlayerFighter extends Fighter {
     }
 
     protected Stream<String> getGMPacketParts() {
-        List<String> factionParts = Arrays.asList(
+        List<String> factionParts = new ArrayList<>(Arrays.asList(
             String.valueOf(player.getAlignment()),
             "0",
             player.is_showWings() ? String.valueOf(player.getGrade()) : "0",
             String.valueOf(player.getLevel() + player.getId()) // WTF ?
-        );
+        ));
 
         if (player.is_showWings() && player.getDeshonor() > 0) {
             factionParts.add(String.valueOf(player.getDeshonor() > 0 ? 1 : 0));
