@@ -445,12 +445,13 @@ public class PlayerData extends FunctionDAO<Player> {
                 execute("ALTER TABLE web_player_edits ADD COLUMN IF NOT EXISTS data VARCHAR(500) NOT NULL DEFAULT ''");
                 webEditsTableReady = true;
             }
-            List<int[]> edits = new ArrayList<>(); // id, player, action (0 boost, 1 reset, 2 item, 3 item with max roll, 4 spawn), stat or template, amount, account
+            List<int[]> edits = new ArrayList<>(); // id, player, action (0 boost, 1 reset, 2 item, 3 item with max roll, 4 spawn, 5 scroll to 101), stat or template, amount, account
             Map<Integer, String> editData = new HashMap<>(); // id => data (spawn: monster group "id,minLevel,maxLevel;...")
             getData("SELECT e.*, p.account FROM web_player_edits e LEFT JOIN " + getTableName() + " p ON p.id = e.player_id ORDER BY e.id;", result -> {
-                while (result.next())
+                while (result.next()) {
                     editData.put(result.getInt("id"), result.getString("data"));
                     edits.add(new int[]{result.getInt("id"), result.getInt("player_id"), webAction(result.getString("action")), result.getInt("stat"), result.getInt("amount"), result.getInt("account")});
+                }
             });
 
             for (int[] edit : edits) {
@@ -469,7 +470,10 @@ public class PlayerData extends FunctionDAO<Player> {
                 if (player != null && player.getFight() != null) continue; // retried after the fight
 
                 if (player != null) {
-                    if (edit[2] >= 2) {
+                    if (edit[2] == 5) {
+                        player.scrollAllStats();
+                        update(player);
+                    } else if (edit[2] >= 2) {
                         giveWebItem(player, edit[3], edit[4], edit[2] == 3);
                     } else if (edit[2] == 1) {
                         player.resetStats(false); // keeps scroll points, gives back the capital
@@ -493,6 +497,7 @@ public class PlayerData extends FunctionDAO<Player> {
             case "item": return 2;
             case "itemmax": return 3;
             case "spawn": return 4;
+            case "scroll": return 5;
             default: return 0;
         }
     }

@@ -320,6 +320,9 @@ public class World implements Scripted<SWorld> {
         DatabaseManager.get(ExtraMonsterData.class).loadFully();
         logger.debug("The extra-monsters were loaded successfully.");
 
+        DatabaseManager.get(LegacyDungeonData.class).loadFully();
+        logger.debug("The legacy dungeon groups were loaded successfully.");
+
         DatabaseManager.get(SpellData.class).loadFully();
         logger.debug("The spells were loaded successfully.");
 
@@ -541,6 +544,25 @@ public class World implements Scripted<SWorld> {
 
     public Map<String, String> getGroupFix(int map, int cell) {
         return mobsGroupsFix.get(map + ";" + cell);
+    }
+
+    private final Map<Integer, String> legacyFightEndTeleports = new HashMap<>();
+
+    public void addLegacyFightEndTeleport(int map, String args) {
+        legacyFightEndTeleports.put(map, args);
+    }
+
+    /** "mapId,cellId" winners go to after a PvM fight on a legacy (non-Lua) dungeon room, or null. */
+    public String getLegacyFightEndTeleport(int map) {
+        return legacyFightEndTeleports.get(map);
+    }
+
+    /** Fixed groups from mobgroups_fix for a map: cellId -> groupData. */
+    public Map<Integer, String> getGroupFixesForMap(int map) {
+        Map<Integer, String> res = new HashMap<>();
+        String prefix = map + ";";
+        mobsGroupsFix.forEach((k, v) -> { if (k.startsWith(prefix)) res.put(Integer.parseInt(k.substring(prefix.length())), v.get("groupData")); });
+        return res;
     }
 
     public void addGroupFix(String str, String mob, int Time) {

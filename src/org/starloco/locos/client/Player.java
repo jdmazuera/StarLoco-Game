@@ -1362,9 +1362,22 @@ public class Player implements Scripted<SPlayer>, Actor {
         stats.addOneStat(126, -stats.getEffect(126));
 
         if(includeScrolls) statsParcho.getEffects().clear();
+        else // scroll points live in the base stats too: keep them, like the "Reset Carac" NPC action does
+            for (int id : new int[]{125, 124, 118, 123, 119, 126}) stats.addOneStat(id, statsParcho.getEffect(id));
 
         this.addCapital((getLevel() - 1) * 5 - getCapital());
 
+        if(isOnline)SocketManager.GAME_SEND_STATS_PACKET(this);
+    }
+
+    /** Raises the scroll points of every characteristic to the game's cap (101), adding the difference to the base stats like a scroll does. */
+    public void scrollAllStats() {
+        for (int id : new int[]{125, 124, 118, 123, 119, 126}) {
+            int missing = 101 - statsParcho.getEffect(id);
+            if (missing <= 0) continue;
+            statsParcho.addOneStat(id, missing);
+            stats.addOneStat(id, missing);
+        }
         if(isOnline)SocketManager.GAME_SEND_STATS_PACKET(this);
     }
 
@@ -3069,7 +3082,106 @@ public class Player implements Scripted<SPlayer>, Actor {
             return;
         }
 
+        // House doors, house safes and paddocks: these skills were never ported to Lua
+        if (houseOrParkSkill(cellID, skillID)) {
+            if (this.getGameClient() != null) this.getGameClient().removeAction(GA);
+            return;
+        }
+
         DataScriptVM.getInstance().handlers.onSkillUse(this, cellID, skillID);
+    }
+
+    /** Ported from the old GameCase.startAction. Returns false when the skill is not a house/paddock one. */
+    private boolean houseOrParkSkill(int cellID, int skillID) {
+        House house;
+        MountPark park;
+        switch (skillID) {
+            case 81: // lock house
+                house = World.world.getHouseManager().getHouseIdByCoord(this.curMap.getId(), cellID);
+                if (house != null) house.lock(this);
+                return true;
+            case 84: // enter house
+                house = World.world.getHouseManager().getHouseIdByCoord(this.curMap.getId(), cellID);
+                if (house == null) return true;
+                GameMap houseMap = World.world.getMap(house.getHouseMapId());
+                if (houseMap == null || houseMap.getCase(house.getHouseCellId()) == null || !houseMap.getCase(house.getHouseCellId()).isWalkable(false)) {
+                    SocketManager.GAME_SEND_MESSAGE(this, this.getLang().trans("area.map.gamecase.startaction.house.broken"));
+                    return true;
+                }
+                if (this.isOnMount()) {
+                    SocketManager.GAME_SEND_Im_PACKET(this, "1118");
+                    return true;
+                }
+                house.enter(this);
+                this.setInHouse(house);
+                return true;
+            case 97: // buy house
+            case 98: // sell house
+            case 108: // change house price
+                house = World.world.getHouseManager().getHouseIdByCoord(this.curMap.getId(), cellID);
+                if (house == null) return true;
+                this.setInHouse(house);
+                if (skillID == 97) house.buyIt(this);
+                else house.sellIt(this);
+                return true;
+            case 104: // open house safe
+                if (this.getInHouse() == null) return true;
+                final House inHouse = this.getInHouse();
+                Trunk trunk = Trunk.getTrunkIdByCoord(this.curMap.getId(), cellID).orElseGet(() -> {
+                    Trunk t = new Trunk(-1, inHouse.getId(), this.curMap.getId(), cellID);
+                    t.setOwnerId(inHouse.getOwnerId());
+                    t.setKey("-");
+                    t.setKamas(0);
+                    ((org.starloco.locos.database.data.login.BaseTrunkData) DatabaseManager.get(org.starloco.locos.database.data.login.BaseTrunkData.class)).insert(t);
+                    World.world.addTrunk(t);
+                    return t;
+                });
+                if (trunk.getOwnerId() != this.getAccID() && trunk.getHouseId() == inHouse.getId() && this.getId() == inHouse.getOwnerId()) {
+                    trunk.setOwnerId(this.getId());
+                    ((TrunkData) DatabaseManager.get(TrunkData.class)).update(this, inHouse);
+                }
+                trunk.enter(this);
+                return true;
+            case 105: // lock house safe
+                Trunk.getTrunkIdByCoord(this.curMap.getId(), cellID).ifPresent(t -> t.Lock(this));
+                return true;
+            case 175: // enter paddock
+                park = this.curMap.getMountPark();
+                if (park == null) return true;
+                try {
+                    park.getEtable().stream().filter(Objects::nonNull).forEach(mount -> mount.checkBaby(this, park));
+                    park.getListOfRaising().stream().filter(id -> World.world.getMountById(id) != null).forEach(id -> World.world.getMountById(id).checkBaby(this, park));
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
+                if (park.getGuild() != null)
+                    for (Player target : park.getGuild().getPlayers())
+                        if (target != null && target.getExchangeAction() != null && target.getExchangeAction().getType() == ExchangeAction.IN_MOUNTPARK && target.getCurMap().getId() == this.curMap.getId()) {
+                            this.send("Im120");
+                            return true;
+                        }
+                this.openMountPark(null);
+                return true;
+            case 176: // buy paddock
+                park = this.curMap.getMountPark();
+                if (park == null) return true;
+                if (park.getOwner() == -1) { SocketManager.GAME_SEND_Im_PACKET(this, "196"); return true; } // public
+                if (park.getPrice() == 0) { SocketManager.GAME_SEND_Im_PACKET(this, "197"); return true; } // not for sale
+                if (this.getGuild() == null) { SocketManager.GAME_SEND_Im_PACKET(this, "1135"); return true; }
+                if (this.getGuildMember().getRank() != 1) { SocketManager.GAME_SEND_Im_PACKET(this, "198"); return true; } // guild leader only
+                SocketManager.GAME_SEND_R_PACKET(this, "D" + park.getPrice() + "|" + park.getPrice());
+                return true;
+            case 177: // sell paddock
+            case 178: // change paddock price
+                park = this.curMap.getMountPark();
+                if (park == null) return true;
+                if (park.getOwner() == -1) { SocketManager.GAME_SEND_Im_PACKET(this, "194"); return true; }
+                if (park.getOwner() != this.getId()) { SocketManager.GAME_SEND_Im_PACKET(this, "195"); return true; }
+                SocketManager.GAME_SEND_R_PACKET(this, "D" + park.getPrice() + "|" + park.getPrice());
+                return true;
+            default:
+                return false;
+        }
     }
 
     public void finishActionOnCell(GameAction GA) {

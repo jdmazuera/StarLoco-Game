@@ -98,6 +98,7 @@ public class DatabaseManager {
         this.daos.add(new CraftData(this.game));
         this.daos.add(new DropData(this.game));
         this.daos.add(new ExtraMonsterData(this.game));
+        this.daos.add(new LegacyDungeonData(this.game));
         this.daos.add(new FullMorphData(this.game));
         this.daos.add(new GiftData(this.game));
         this.daos.add(new HdvData(this.game));

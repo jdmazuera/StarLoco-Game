@@ -1273,8 +1273,9 @@ public class Fight {
             String[] chalInfo;
 
             int challengeID, challengeXP, challengeDP, bonusGroupe;
-            /* FIXME: Check if in dungeon */
-            int challengeNumber = false || SoulStone.isInArenaMap(this.getMapOld().getId()) ? 2 : 1;
+            // Dungeon rooms use fixed (scripted) monster groups: 2 challenges there, like in arenas.
+            boolean inDungeon = this.getMobGroup() != null && this.getMobGroup().isFix();
+            int challengeNumber = inDungeon || SoulStone.isInArenaMap(this.getMapOld().getId()) ? 2 : 1;
 
             for (String chalInfos : World.world.getRandomChallenge(challengeNumber, challenges)) {
                 chalInfo = chalInfos.split(",");

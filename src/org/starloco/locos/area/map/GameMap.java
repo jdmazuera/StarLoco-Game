@@ -48,25 +48,6 @@ public class GameMap {
     public static final Updatable<ArrayList<RespawnGroup>> updatable = new Updatable<ArrayList<RespawnGroup>>(30000) {
         private final ArrayList<RespawnGroup> groups = new ArrayList<>();
 
-        private MobGroupDef randomizeMobGroup(int cellID, String data) {
-           List<Pair<Integer,List<Integer>>> grades = Arrays.stream(data.split(";")).map(mob -> {
-                String[] infos = mob.split(",");
-                int idMonster = Integer.parseInt(infos[0]);
-                int min = Integer.parseInt(infos[1]);
-                int max = Integer.parseInt(infos[2]);
-
-                List<Integer> mgs = Optional.ofNullable(World.world.getMonstre(idMonster))
-                    .map(Monster::getGrades).map(Map::values).orElse(Collections.emptyList()).stream()
-                    .filter(mg -> mg.getLevel() >= min && mg.getLevel() <= max)
-                    .map(MonsterGrade::getGrade)
-                    .collect(Collectors.toList());
-
-                return new Pair<>(idMonster, mgs);
-            }).collect(Collectors.toList());
-
-            return new MobGroupDef(cellID, grades);
-        }
-
         @Override
         public void update() {
             if(!this.groups.isEmpty()) {
@@ -75,11 +56,10 @@ public class GameMap {
                 for(RespawnGroup respawnGroup : new ArrayList<>(this.groups)) {
                     if(respawnGroup == null) continue;
                     if(respawnGroup.cell != -1) {
-                        Map<String, String> data = World.world.getGroupFix(respawnGroup.map.data.id, respawnGroup.cell);
-
-                        if(data != null && time - respawnGroup.lastTime > Long.parseLong(data.get("timer"))) {
-                            MobGroupDef def = randomizeMobGroup(respawnGroup.cell, data.get("groupData"));
-                            respawnGroup.map.spawnMobGroup(def, true);
+                        // Fixed (dungeon) group: comes back from its Lua or legacy DB definition
+                        if(time - respawnGroup.lastTime > respawnGroup.map.fixGroupRespawnMs(respawnGroup.cell)) {
+                            MobGroupDef def = respawnGroup.map.fixGroupDefForCell(respawnGroup.cell);
+                            if(def != null) respawnGroup.map.spawnMobGroup(def, true);
                             this.groups.remove(respawnGroup);
                         }
                     } else if(time - respawnGroup.lastTime > random) {
@@ -179,6 +159,11 @@ public class GameMap {
 
         this.data.getNPCs().forEach((k, v) -> addNpc(k, v.first, v.second));
         this.data.getStaticGroups().forEach(this::addStaticGroup);
+        // Rooms never ported to Lua keep their groups in mobgroups_fix
+        Map<Integer, String> legacy = World.world.getGroupFixesForMap(data.id);
+        this.legacyGroups = this.data.getStaticGroups().isEmpty() && !legacy.isEmpty();
+        if (this.legacyGroups)
+            legacy.forEach((cell, groupData) -> addStaticGroup(mobGroupDefFromData(cell, groupData)));
 
 
         this.refreshInteractiveObjects();
@@ -465,6 +450,15 @@ public class GameMap {
     public void applyEndFightAction(Player player) {
         Fight fight = player.getLastFight();
         this.data.onFightEnd(fight, player, fight.getWinners(), fight.getLosers());
+        // Legacy dungeon rooms: send PvM winners to the next room like before the Lua port
+        if (this.legacyGroups && fight.getType() == Constant.FIGHT_TYPE_PVM && !this.data.hasFightEndForType(fight.getType())) {
+            String dest = World.world.getLegacyFightEndTeleport(this.data.id);
+            boolean won = fight.getWinners().stream().anyMatch(f -> f != null && f.getId() == player.getId());
+            if (dest != null && won) {
+                String[] d = dest.split(",");
+                player.teleport(Integer.parseInt(d[0].trim()), Integer.parseInt(d[1].trim()));
+            }
+        }
         player.setLastFightForEndFightAction(null);
     }
 
@@ -1538,6 +1532,41 @@ public class GameMap {
         return f;
 	
 	}
+
+    /** Builds a group def from the DB format "monsterId,minLevel,maxLevel;...". */
+    public static MobGroupDef mobGroupDefFromData(int cellID, String data) {
+        List<Pair<Integer,List<Integer>>> grades = Arrays.stream(data.split(";")).map(mob -> {
+            String[] infos = mob.split(",");
+            int idMonster = Integer.parseInt(infos[0]);
+            int min = Integer.parseInt(infos[1]);
+            int max = Integer.parseInt(infos[2]);
+
+            List<Integer> mgs = Optional.ofNullable(World.world.getMonstre(idMonster))
+                .map(Monster::getGrades).map(Map::values).orElse(Collections.emptyList()).stream()
+                .filter(mg -> mg.getLevel() >= min && mg.getLevel() <= max)
+                .map(MonsterGrade::getGrade)
+                .collect(Collectors.toList());
+
+            return new Pair<>(idMonster, mgs);
+        }).collect(Collectors.toList());
+
+        return new MobGroupDef(cellID, grades);
+    }
+
+    private static final long LUA_FIX_GROUP_RESPAWN_MS = 60000;
+    private boolean legacyGroups = false;
+
+    MobGroupDef fixGroupDefForCell(int cell) {
+        if (!this.legacyGroups)
+            return this.data.getStaticGroups().stream().filter(d -> d.cellId == cell || d.cellId == -1).findFirst().orElse(null);
+        Map<String, String> fix = World.world.getGroupFix(this.data.id, cell);
+        return fix == null ? null : mobGroupDefFromData(cell, fix.get("groupData"));
+    }
+
+    long fixGroupRespawnMs(int cell) {
+        Map<String, String> fix = World.world.getGroupFix(this.data.id, cell);
+        return fix != null ? Long.parseLong(fix.get("timer")) : LUA_FIX_GROUP_RESPAWN_MS;
+    }
 
     private void addStaticGroup(MobGroupDef def) {
         while(this.mobGroups.get(this.nextObjectId) != null)

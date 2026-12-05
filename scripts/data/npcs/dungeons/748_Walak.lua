@@ -13,22 +13,19 @@ function npc:onTalk(p, answer)
         return
     end
 
-    --TODO: Morph en fantôme en fonction de la réponse
+    -- Answer -> ghost morph (full_morphs id). A pet ghost (item type 90) is required.
+    local morphs = {[6152] = 13, [6153] = 14, [6154] = 12, [6155] = 15}
     if answer == 0 then
         p:ask(6754, {6151, 6225})
     elseif answer == 6151 then
         p:ask(6755, {6152, 6153, 6154, 6155})
-    elseif answer == 6152 then
-        p:teleport(8979, 236)
-        p:endDialog()
-    elseif answer == 6153 then
-        p:teleport(8979, 236)
-        p:endDialog()
-    elseif answer == 6154 then
-        p:teleport(8979, 236)
-        p:endDialog()
-    elseif answer == 6155 then
-        p:teleport(8979, 236)
+    elseif morphs[answer] then
+        if not p:hasItemType(90) then
+            p:sendLangMessage("other.action.apply.dj.fami")
+        else
+            p:teleport(8979, 236)
+            p:setFullMorph(morphs[answer])
+        end
         p:endDialog()
     elseif answer == 6225 then
         p:endDialog()

@@ -457,6 +457,26 @@ public class SPlayer extends DefaultUserdata<Player> {
     }
 
     @SuppressWarnings("unused")
+    private static void setFullMorph(Player p, ArgumentIterator args) {
+        p.setFullMorph(args.nextInt(), false, false);
+    }
+
+    @SuppressWarnings("unused")
+    private static void unsetFullMorph(Player p) {
+        p.unsetFullMorph();
+    }
+
+    @SuppressWarnings("unused")
+    private static boolean hasItemType(Player p, ArgumentIterator args) {
+        return p.hasItemType(args.nextInt());
+    }
+
+    @SuppressWarnings("unused")
+    private static void sendLangMessage(Player p, ArgumentIterator args) {
+        p.sendMessage(p.getLang().trans(args.nextString().toString()));
+    }
+
+    @SuppressWarnings("unused")
     private static void compassTo(Player p, ArgumentIterator args) {
         int mapId = args.nextInt();
         GameMap map = World.world.getMap(mapId);
